@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Board — Announcements</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:       #0f0f0f;
+    --ink-2:     #2a2a2a;
+    --ink-3:     #555;
+    --ink-4:     #999;
+    --paper:     #faf9f7;
+    --paper-2:   #f2f0ec;
+    --paper-3:   #e8e4de;
+    --rule:      #d4cfc8;
+    --red:       #c0392b;
+    --red-light: #fdf1f0;
+    --amber:     #b7600a;
+    --amber-l:   #fdf5ec;
+    --green:     #1a6b40;
+    --green-l:   #eef7f2;
+    --blue:      #1a4b8c;
+    --blue-l:    #eef3fb;
+    --violet:    #5a2d82;
+    --violet-l:  #f5eefb;
+    --pinned:    #7a4f00;
+    --pinned-l:  #fff8e6;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    position: relative;
+  }
+
+  /* Subtle paper grain */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: .6;
+  }
+
+  /* ── Masthead ───────────────────────────────── */
+  .masthead {
+    border-bottom: 3px double var(--ink);
+    padding: 0 clamp(18px, 4vw, 60px);
+    position: relative;
+    background: var(--paper);
+  }
+  .masthead-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .masthead-date { font-size: 11px; color: var(--ink-4); font-family: 'DM Mono', monospace; letter-spacing: .05em; }
+  .masthead-tagline { font-size: 11px; color: var(--ink-4); font-style: italic; }
+
+  .masthead-title {
+    text-align: center;
+    padding: 18px 0 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .masthead-title h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 7vw, 76px);
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .masthead-title h1 em { font-style: italic; color: var(--red); }
+
+  .masthead-nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 0;
+    flex-wrap: wrap;
+  }
+  .filter-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .filter-tab {
+    font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    padding: 5px 12px; border-radius: 2px; border: 1px solid transparent;
+    cursor: pointer; transition: all .15s; background: transparent; color: var(--ink-3);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .filter-tab:hover { color: var(--ink); border-color: var(--rule); background: var(--paper-2); }
+  .filter-tab.active { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+
+  .search-wrap { position: relative; flex-shrink: 0; }
+  .search-wrap input {
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    padding: 6px 12px 6px 30px; border: 1px solid var(--rule);
+    background: var(--paper-2); color: var(--ink); border-radius: 2px;
+    width: 200px; outline: none; transition: border-color .15s;
+  }
+  .search-wrap input:focus { border-color: var(--ink-3); background: white; }
+  .search-wrap input::placeholder { color: var(--ink-4); }
+  .search-wrap::before {
+    content: '⌕'; position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+    font-size: 14px; color: var(--ink-4); pointer-events: none;
+  }
+
+  /* ── Layout ─────────────────────────────────── */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 0;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 clamp(18px, 4vw, 60px);
+    min-height: calc(100vh - 180px);
+  }
+
+  /* ── Feed ───────────────────────────────────── */
+  .feed {
+    padding: 32px 40px 60px 0;
+    border-right: 1px solid var(--rule);
+    min-height: 400px;
+  }
+  .feed-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid var(--rule);
+  }
+  .feed-header h2 {
+    font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700;
+  }
+  .feed-count { font-size: 11px; color: var(--ink-4); font-family: 'DM Mono', monospace; }
+
+  .empty-state {
+    text-align: center; padding: 80px 20px; color: var(--ink-4);
+    display: none;
+  }
+  .empty-state .icon { font-size: 48px; opacity: .3; margin-bottom: 16px; }
+  .empty-state p { font-size: 14px; line-height: 1.7; }
+  .empty-state.visible { display: block; }
+
+  /* ── Card ───────────────────────────────────── */
+  .card {
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: white;
+    margin-bottom: 14px;
+    position: relative;
+    transition: box-shadow .2s, transform .2s;
+    animation: slideIn .3s ease both;
+    overflow: hidden;
+  }
+  .card:hover { box-shadow: 4px 4px 0 var(--rule); transform: translate(-1px,-1px); }
+  .card.pinned { border-color: var(--pinned); background: var(--pinned-l); }
+  .card.pinned .card-pin-bar { display: block; }
+  .card-pin-bar {
+    display: none; height: 3px;
+    background: repeating-linear-gradient(90deg, var(--pinned) 0, var(--pinned) 6px, transparent 6px, transparent 10px);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-body { padding: 18px 20px 16px; }
+
+  .card-meta {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .tag {
+    font-size: 10px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 2px; font-family: 'DM Sans', sans-serif;
+  }
+  .tag.general  { background: var(--paper-2); color: var(--ink-3); border: 1px solid var(--paper-3); }
+  .tag.urgent   { background: var(--red-light); color: var(--red); border: 1px solid #f5c6c3; }
+  .tag.event    { background: var(--blue-l); color: var(--blue); border: 1px solid #c5d9f5; }
+  .tag.update   { background: var(--green-l); color: var(--green); border: 1px solid #b3dfc5; }
+  .tag.reminder { background: var(--amber-l); color: var(--amber); border: 1px solid #f5d9ae; }
+  .tag.other    { background: var(--violet-l); color: var(--violet); border: 1px solid #d9bff5; }
+  .tag.pinned-badge { background: var(--pinned-l); color: var(--pinned); border: 1px solid #e0cc99; }
+
+  .card-time { font-size: 10px; color: var(--ink-4); font-family: 'DM Mono', monospace; margin-left: auto; }
+
+  .card-title {
+    font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700;
+    line-height: 1.2; margin-bottom: 8px; color: var(--ink);
+  }
+  .card.pinned .card-title { color: var(--pinned); }
+
+  .card-text {
+    font-size: 14px; color: var(--ink-2); line-height: 1.75;
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  .card-actions {
+    display: flex; justify-content: flex-end; gap: 6px;
+    padding: 8px 12px 10px;
+    border-top: 1px solid var(--paper-2);
+    opacity: 0; transition: opacity .2s;
+  }
+  .card:hover .card-actions { opacity: 1; }
+
+  .btn-action {
+    font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 2px;
+    border: 1px solid var(--rule); background: var(--paper-2); color: var(--ink-3);
+    cursor: pointer; transition: all .15s; font-family: 'DM Sans', sans-serif;
+    letter-spacing: .04em;
+  }
+  .btn-action:hover { background: var(--paper-3); color: var(--ink); }
+  .btn-action.btn-pin:hover  { border-color: var(--pinned); color: var(--pinned); background: var(--pinned-l); }
+  .btn-action.btn-del:hover  { border-color: #e0b3b0; color: var(--red); background: var(--red-light); }
+  .btn-action.is-pinned { border-color: var(--pinned); color: var(--pinned); background: var(--pinned-l); }
+
+  /* ── Sidebar ────────────────────────────────── */
+  .sidebar {
+    padding: 32px 0 60px 32px;
+  }
+
+  .compose-box {
+    background: var(--ink); color: var(--paper);
+    padding: 22px 20px; border-radius: 2px; margin-bottom: 28px;
+  }
+  .compose-box h3 {
+    font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700;
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .compose-box h3::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.15); }
+
+  .form-group { margin-bottom: 12px; }
+  .form-label {
+    display: block; font-size: 10px; font-weight: 600; letter-spacing: .1em;
+    text-transform: uppercase; color: rgba(255,255,255,.5); margin-bottom: 5px;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; font-family: 'DM Sans', sans-serif; font-size: 13px;
+    padding: 8px 10px; border: 1px solid rgba(255,255,255,.15);
+    background: rgba(255,255,255,.07); color: var(--paper);
+    border-radius: 2px; outline: none; transition: border-color .15s;
+  }
+  .form-input::placeholder, .form-textarea::placeholder { color: rgba(255,255,255,.3); }
+  .form-input:focus, .form-textarea:focus { border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.1); }
+  .form-select {
+    cursor: pointer; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='rgba(255,255,255,.4)'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+    padding-right: 28px;
+  }
+  .form-select option { background: #1a1a1a; color: white; }
+  .form-textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+
+  .char-count { font-size: 10px; color: rgba(255,255,255,.3); text-align: right; margin-top: 3px; font-family: 'DM Mono', monospace; }
+  .char-count.warn { color: #f5a623; }
+
+  .btn-post {
+    width: 100%; padding: 10px; margin-top: 4px;
+    font-family: 'Playfair Display', serif; font-size: 15px; font-style: italic; font-weight: 700;
+    background: white; color: var(--ink); border: none; border-radius: 2px;
+    cursor: pointer; transition: all .15s; letter-spacing: -.01em;
+  }
+  .btn-post:hover { background: var(--red); color: white; }
+  .btn-post:active { transform: scale(.98); }
+
+  /* Stats panel */
+  .stats-box {
+    border: 1px solid var(--rule); border-radius: 2px; padding: 18px;
+    margin-bottom: 20px; background: white;
+  }
+  .stats-box h4 {
+    font-family: 'Playfair Display', serif; font-size: 13px; font-weight: 700;
+    color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em;
+    margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule);
+  }
+  .stat-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 0; border-bottom: 1px dotted var(--rule); font-size: 13px;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { color: var(--ink-3); }
+  .stat-value { font-family: 'DM Mono', monospace; font-weight: 500; font-size: 14px; }
+
+  /* Recent banner */
+  .recent-box { border: 1px solid var(--rule); border-radius: 2px; overflow: hidden; background: white; }
+  .recent-box h4 {
+    font-family: 'Playfair Display', serif; font-size: 13px; font-weight: 700;
+    color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em;
+    padding: 14px 16px 12px; border-bottom: 1px solid var(--rule);
+  }
+  .recent-item {
+    padding: 10px 16px; border-bottom: 1px dotted var(--rule);
+    cursor: pointer; transition: background .1s;
+  }
+  .recent-item:last-child { border-bottom: none; }
+  .recent-item:hover { background: var(--paper-2); }
+  .recent-item-title { font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recent-item-meta  { font-size: 10px; color: var(--ink-4); margin-top: 2px; font-family: 'DM Mono', monospace; }
+
+  /* Notification toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--ink); color: white; font-size: 13px; font-weight: 500;
+    padding: 10px 22px; border-radius: 40px; z-index: 100;
+    transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+    white-space: nowrap; pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .feed { border-right: none; padding-right: 0; }
+    .sidebar { padding-left: 0; border-top: 2px double var(--rule); padding-top: 24px; }
+    .masthead-tagline { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Masthead ──────────────────────────────── -->
+<header class="masthead">
+  <div class="masthead-top">
+    <span class="masthead-date" id="today-date"></span>
+    <span class="masthead-tagline">Post. Read. Stay Informed.</span>
+  </div>
+  <div class="masthead-title">
+    <h1>The <em>Board</em></h1>
+  </div>
+  <nav class="masthead-nav">
+    <div class="filter-tabs" id="filter-tabs">
+      <button class="filter-tab active" data-filter="all">All</button>
+      <button class="filter-tab" data-filter="urgent">Urgent</button>
+      <button class="filter-tab" data-filter="event">Events</button>
+      <button class="filter-tab" data-filter="update">Updates</button>
+      <button class="filter-tab" data-filter="reminder">Reminders</button>
+      <button class="filter-tab" data-filter="general">General</button>
+      <button class="filter-tab" data-filter="other">Other</button>
+    </div>
+    <div class="search-wrap">
+      <input type="text" id="search-input" placeholder="Search announcements…">
+    </div>
+  </nav>
+</header>
+
+<!-- ── Layout ───────────────────────────────── -->
+<div class="layout">
+
+  <!-- Feed -->
+  <main class="feed">
+    <div class="feed-header">
+      <h2>Announcements</h2>
+      <span class="feed-count" id="feed-count">— posts</span>
+    </div>
+    <div class="empty-state" id="empty-state">
+      <div class="icon">📋</div>
+      <p>No announcements yet.<br>Be the first to post something on <em>The Board</em>.</p>
+    </div>
+    <div id="cards-container"></div>
+  </main>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <!-- Compose -->
+    <div class="compose-box">
+      <h3>Post Announcement</h3>
+
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input class="form-input" id="f-title" type="text" placeholder="Write a clear, descriptive title…" maxlength="100">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="f-cat">
+          <option value="general">General</option>
+          <option value="urgent">🔴 Urgent</option>
+          <option value="event">📅 Event</option>
+          <option value="update">✅ Update</option>
+          <option value="reminder">⏰ Reminder</option>
+          <option value="other">🔖 Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Message *</label>
+        <textarea class="form-textarea" id="f-body" placeholder="Write your announcement here…" maxlength="800"></textarea>
+        <div class="char-count" id="char-count">0 / 800</div>
+      </div>
+
+      <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+        <input type="checkbox" id="f-pin" style="width:14px;height:14px;cursor:pointer;accent-color:#7a4f00;">
+        <label for="f-pin" class="form-label" style="margin-bottom:0;cursor:pointer;">Pin to top</label>
+      </div>
+
+      <button class="btn-post" onclick="postAnnouncement()">Post to The Board →</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-box">
+      <h4>Board Stats</h4>
+      <div class="stat-row"><span class="stat-label">Total posts</span><span class="stat-value" id="s-total">0</span></div>
+      <div class="stat-row"><span class="stat-label">Pinned</span><span class="stat-value" id="s-pinned">0</span></div>
+      <div class="stat-row"><span class="stat-label">Urgent</span><span class="stat-value" id="s-urgent">0</span></div>
+      <div class="stat-row"><span class="stat-label">Events</span><span class="stat-value" id="s-events">0</span></div>
+    </div>
+
+    <!-- Recent -->
+    <div class="recent-box" id="recent-box" style="display:none;">
+      <h4>Latest Posts</h4>
+      <div id="recent-list"></div>
+    </div>
+
+  </aside>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── State ──────────────────────────────────── */
+let posts = JSON.parse(localStorage.getItem('theboard_posts') || '[]');
+let activeFilter = 'all';
+let searchQuery  = '';
+
+/* ── Date ───────────────────────────────────── */
+const d = new Date();
+const weekdays = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const months   = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+document.getElementById('today-date').textContent =
+  `${weekdays[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+
+/* ── Utils ──────────────────────────────────── */
+function save() { localStorage.setItem('theboard_posts', JSON.stringify(posts)); }
+
+function timeAgo(iso) {
+  const diff = (Date.now() - new Date(iso)) / 1000;
+  if (diff < 60)    return 'just now';
+  if (diff < 3600)  return Math.floor(diff/60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  if (diff < 604800) return Math.floor(diff/86400) + 'd ago';
+  const dt = new Date(iso);
+  return `${months[dt.getMonth()].slice(0,3)} ${dt.getDate()}`;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ── Post ───────────────────────────────────── */
+function postAnnouncement() {
+  const title = document.getElementById('f-title').value.trim();
+  const body  = document.getElementById('f-body').value.trim();
+  const cat   = document.getElementById('f-cat').value;
+  const pin   = document.getElementById('f-pin').checked;
+
+  if (!title) { flash('f-title', 'Please enter a title'); return; }
+  if (!body)  { flash('f-body',  'Please enter a message'); return; }
+
+  const post = { id: Date.now(), title, body, cat, pinned: pin, created: new Date().toISOString() };
+  posts.unshift(post);
+  save();
+
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-body').value  = '';
+  document.getElementById('f-pin').checked = false;
+  document.getElementById('char-count').textContent = '0 / 800';
+  document.getElementById('char-count').classList.remove('warn');
+
+  render();
+  toast('✓ Posted to The Board');
+}
+
+function flash(id, msg) {
+  const el = document.getElementById(id);
+  el.style.borderColor = '#c0392b';
+  el.placeholder = msg;
+  setTimeout(() => { el.style.borderColor = ''; el.placeholder = el.tagName==='TEXTAREA' ? 'Write your announcement here…' : 'Write a clear, descriptive title…'; }, 2000);
+}
+
+/* ── Toggle Pin ─────────────────────────────── */
+function togglePin(id) {
+  const p = posts.find(x => x.id === id);
+  if (p) { p.pinned = !p.pinned; save(); render(); toast(p.pinned ? '📌 Pinned' : 'Unpinned'); }
+}
+
+/* ── Delete ─────────────────────────────────── */
+function deletePost(id) {
+  if (!confirm('Remove this announcement from The Board?')) return;
+  posts = posts.filter(x => x.id !== id);
+  save(); render(); toast('Announcement removed');
+}
+
+/* ── Render ─────────────────────────────────── */
+function render() {
+  let filtered = [...posts];
+
+  // Sort: pinned first, then by date
+  filtered.sort((a,b) => (b.pinned - a.pinned) || (new Date(b.created) - new Date(a.created)));
+
+  if (activeFilter !== 'all') filtered = filtered.filter(p => p.cat === activeFilter);
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter(p => p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q));
+  }
+
+  const container = document.getElementById('cards-container');
+  const empty     = document.getElementById('empty-state');
+
+  if (filtered.length === 0) {
+    container.innerHTML = '';
+    empty.classList.add('visible');
+    empty.querySelector('p').innerHTML = posts.length === 0
+      ? 'No announcements yet.<br>Be the first to post something on <em>The Board</em>.'
+      : 'No posts match your current filter or search.';
+  } else {
+    empty.classList.remove('visible');
+    container.innerHTML = filtered.map(cardHTML).join('');
+  }
+
+  document.getElementById('feed-count').textContent = `${filtered.length} post${filtered.length !== 1 ? 's' : ''}`;
+
+  // Stats
+  document.getElementById('s-total').textContent  = posts.length;
+  document.getElementById('s-pinned').textContent = posts.filter(p=>p.pinned).length;
+  document.getElementById('s-urgent').textContent = posts.filter(p=>p.cat==='urgent').length;
+  document.getElementById('s-events').textContent = posts.filter(p=>p.cat==='event').length;
+
+  // Recent
+  const recBox  = document.getElementById('recent-box');
+  const recList = document.getElementById('recent-list');
+  const recent  = [...posts].sort((a,b) => new Date(b.created)-new Date(a.created)).slice(0,5);
+  if (recent.length > 0) {
+    recBox.style.display = 'block';
+    recList.innerHTML = recent.map(p => `
+      <div class="recent-item" onclick="scrollToPost(${p.id})">
+        <div class="recent-item-title">${esc(p.title)}</div>
+        <div class="recent-item-meta">${p.cat} · ${timeAgo(p.created)}</div>
+      </div>`).join('');
+  } else {
+    recBox.style.display = 'none';
+  }
+}
+
+function esc(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function cardHTML(p) {
+  const isPinned = p.pinned;
+  return `
+  <div class="card${isPinned?' pinned':''}" id="post-${p.id}">
+    <div class="card-pin-bar"></div>
+    <div class="card-body">
+      <div class="card-meta">
+        ${isPinned ? `<span class="tag pinned-badge">📌 Pinned</span>` : ''}
+        <span class="tag ${p.cat}">${catLabel(p.cat)}</span>
+        <span class="card-time">${timeAgo(p.created)}</span>
+      </div>
+      <div class="card-title">${esc(p.title)}</div>
+      <div class="card-text">${esc(p.body)}</div>
+    </div>
+    <div class="card-actions">
+      <button class="btn-action btn-pin${isPinned?' is-pinned':''}" onclick="togglePin(${p.id})">
+        ${isPinned ? 'Unpin' : '📌 Pin'}
+      </button>
+      <button class="btn-action btn-del" onclick="deletePost(${p.id})">Remove</button>
+    </div>
+  </div>`;
+}
+
+function catLabel(cat) {
+  const map = { general:'General', urgent:'🔴 Urgent', event:'📅 Event', update:'✅ Update', reminder:'⏰ Reminder', other:'🔖 Other' };
+  return map[cat] || cat;
+}
+
+function scrollToPost(id) {
+  const el = document.getElementById('post-' + id);
+  if (el) { el.scrollIntoView({ behavior:'smooth', block:'center' }); el.style.outline = '2px solid #c0392b'; setTimeout(()=>el.style.outline='',1500); }
+}
+
+/* ── Filters & Search ───────────────────────── */
+document.getElementById('filter-tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-tab');
+  if (!btn) return;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  activeFilter = btn.dataset.filter;
+  render();
+});
+
+document.getElementById('search-input').addEventListener('input', e => {
+  searchQuery = e.target.value.trim();
+  render();
+});
+
+/* ── Char counter ───────────────────────────── */
+document.getElementById('f-body').addEventListener('input', function() {
+  const len = this.value.length;
+  const cc  = document.getElementById('char-count');
+  cc.textContent = `${len} / 800`;
+  cc.classList.toggle('warn', len > 650);
+});
+
+/* ── Keyboard shortcut ─────────────────────── */
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); postAnnouncement(); }
+});
+
+/* ── Seed data (first run) ─────────────────── */
+if (posts.length === 0) {
+  posts = [
+    { id: 1, title: 'Welcome to The Board', body: 'This is your shared announcement space. Post updates, reminders, events, and anything worth sharing with your team or community.\n\nClick "Post to The Board" in the sidebar to get started. You can pin important posts, filter by category, or search for specific content.', cat: 'general', pinned: true,  created: new Date(Date.now() - 3600000).toISOString() },
+    { id: 2, title: 'Q2 All-Hands Meeting — Save the Date',  body: 'Our quarterly all-hands is scheduled for next Thursday at 10:00 AM. Agenda will be shared 48 hours in advance.\n\nAll team members are expected to attend. Remote participants can join via the usual video link.', cat: 'event', pinned: false, created: new Date(Date.now() - 7200000).toISOString() },
+    { id: 3, title: 'Action Required: Update Your Emergency Contact',  body: 'HR has requested all staff update their emergency contact information in the employee portal by end of this week. This is mandatory.\n\nLog in at hr.company.com → My Profile → Emergency Contacts.', cat: 'urgent', pinned: false, created: new Date(Date.now() - 86400000).toISOString() },
+    { id: 4, title: 'New Coffee Machine in Break Room ☕',  body: 'The new espresso machine is live in the break room on Floor 3! Please read the quick guide posted on the machine before using it. Enjoy!', cat: 'update', pinned: false, created: new Date(Date.now() - 172800000).toISOString() },
+  ];
+  save();
+}
+
+/* ── Init ───────────────────────────────────── */
+render();
+</script>
+</body>
+</html>
